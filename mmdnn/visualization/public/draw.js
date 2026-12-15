@@ -89,27 +89,24 @@ const COLORs = d3.schemeCategory20
 
 // select a layer
 const selectLayer = (layer, info, mode) => {
-    name = layer.label.split(":")[0]
-        layerInfo = info.filter(i => i.name == name)[0]
-    if (mode == "IR") {
-        config = layerInfo.attr
-        name = layerInfo.name
-    } else if (mode == "keras") {
-        
-        config = layerInfo.config
-        name = layerInfo.label
-    }
-    config = obj2str(config)
+    const nodeName = layer.label.split(":")[0]
+    const layerInfo = info.find(i => i.name == nodeName)
+    const config = mode === "IR" ? layerInfo.attr : layerInfo.config
+    const name = String(mode === "IR" ? layerInfo.name : layerInfo.label)
+    const content = buildLayerConfig(config)
+
     const max_len = 20
-    if(name.length>max_len){
-        document.getElementById('layerName').innerText = name.slice(0, max_len-1)+"..."
-    }else{
-        document.getElementById('layerName').innerText = name
+    const layerName = document.getElementById('layerName')
+    if (name.length > max_len) {
+        layerName.innerText = name.slice(0, max_len - 1) + "..."
+    } else {
+        layerName.innerText = name
     }
-    
-    document.getElementById('layerName').title = name
-    
-    document.getElementById('layerConfig').innerHTML = config
+    layerName.title = name
+
+    const layerConfig = document.getElementById('layerConfig')
+    layerConfig.textContent = ''
+    layerConfig.appendChild(content)
 }
 //draw
 const draw = (json) => {
@@ -396,29 +393,41 @@ const getColor = (op) => {
         return COLORs[i % COLORs.length]
     }
 }
-const obj2str = (obj, i = 0) => {
-    br = ''
-    arr = Object.keys(obj).map(k => {
-        v = obj[k]
-        space = Array(i).fill('&nbsp&nbsp').join('')
-        if(i==0){
-            br="<br/>"
+const isConfigObject = value => (value !== null) && (typeof value === 'object')
+
+const buildLayerConfig = (obj, depth = 0) => {
+    const content = document.createDocumentFragment()
+    const indent = '\u00a0\u00a0'.repeat(depth)
+    if (!isConfigObject(obj)) {
+        const row = document.createElement('p')
+        row.textContent = indent + String(obj)
+        content.appendChild(row)
+        return content
+    }
+
+    for (const [key, value] of Object.entries(obj)) {
+        if (depth === 0) {
+            content.appendChild(document.createElement('br'))
         }
-        // space = ''
-        if (v == null) {
-            return `${br}<p>${space}<b>${k}</b>: null </p>`
-        } else if (typeof (v) == "object" && Array.isArray(v)) {
-            if (typeof (v[0]) == "string"||typeof (v[0]) == "number") {
-                return `${br}<p>${space}<b>${k}</b>: ${v.join(',')} </p>`
+        const row = document.createElement('p')
+        const label = document.createElement('b')
+        label.textContent = key
+        row.append(indent, label, ': ')
+        content.appendChild(row)
+
+        if (Array.isArray(value)) {
+            if (value.some(isConfigObject)) {
+                for (const item of value) {
+                    content.appendChild(buildLayerConfig(item, depth + 1))
+                }
             } else {
-                v = v.map(d => obj2str(d, i + 1))
-                return `${br}<p>${space}<b>${k}</b>: <br/>${v.join(' ')} </p>`
+                row.append(value.map(String).join(','))
             }
-        } else if (typeof (v) == "object") {
-            return `${br}<p>${space}<b>${k}</b>:<br/> ${obj2str(v, i + 1)} </p>`
+        } else if (isConfigObject(value)) {
+            content.appendChild(buildLayerConfig(value, depth + 1))
         } else {
-            return `${br}<p>${space}<b>${k}</b>: ${v} </p>`
+            row.append(String(value))
         }
-    })
-    return arr.join('')
+    }
+    return content
 }

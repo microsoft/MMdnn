@@ -407,6 +407,12 @@ const getColor = (op) => {
         return COLORs[i % COLORs.length]
     }
 }
+
+const escapeConfigText = value => String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+
 const obj2str = (obj, i = 0) => {
     br = ''
     arr = Object.keys(obj).map(k => {
@@ -421,6 +427,7 @@ const obj2str = (obj, i = 0) => {
             k = 'kernel shape'
         }
 
+        const key = escapeConfigText(k)
         space = Array(i).fill('&nbsp&nbsp').join('')
         if(i==0){
             br="<br/>"
@@ -428,28 +435,28 @@ const obj2str = (obj, i = 0) => {
 
 
         if (v == null) {
-            return `${br}<p>${space}<b>${k}</b>: null </p>`
+            return `${br}<p>${space}<b>${key}</b>: null </p>`
         } else if (typeof (v) == "object" && Array.isArray(v)) {
             if (typeof (v[0]) == "string"||typeof (v[0]) == "number") {
-                return `${br}<p>${space}<b>${k}</b>: ${v.join(',')} </p>`
+                return `${br}<p>${space}<b>${key}</b>: ${escapeConfigText(v.join(','))} </p>`
             } else {
                 v = v.map(d => obj2str(d, i + 1))
 
-                return `${br}<p>${space}<b>${k}</b>: <br/>${v.join(' ')} </p>`
+                return `${br}<p>${space}<b>${key}</b>: <br/>${v.join(' ')} </p>`
             }
         } else if (typeof (v) == "object") {
-            return `${br}<p>${space}<b>${k}</b>:<br/> ${obj2str(v, i + 1)} </p>`
+            return `${br}<p>${space}<b>${key}</b>:<br/> ${obj2str(v, i + 1)} </p>`
         } else if (k == 's'){
             // Base64 encode: https://developers.google.com/protocol-buffers/docs/proto3
-            return `${br}<p>${space}<b>${k}</b>: ${atob(v)} </p>`
+            return `${br}<p>${space}<b>${key}</b>: ${escapeConfigText(atob(v))} </p>`
         } else if (k == 'size'){
             if (v == -1){
                 return `1, `
             }
-            return `${v}, `
+            return `${escapeConfigText(v)}, `
         }
         else{
-            return `${br}<p>${space}<b>${k}</b>: ${v} </p>`
+            return `${br}<p>${space}<b>${key}</b>: ${escapeConfigText(v)} </p>`
         }
     })
     return arr.join('')
