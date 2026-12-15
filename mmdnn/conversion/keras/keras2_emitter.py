@@ -40,7 +40,7 @@ class Keras2Emitter(Emitter):
             self._load_weights(weight_path)
 
         self.IR_graph = IRGraph(network_path)
-        self.IR_graph.build()
+        self._build()
         self.yolo_parameter = []
         self.region_parameter = []
         self.layers_codes_count = dict()
@@ -61,13 +61,10 @@ import tensorflow as tf
 
 
 weights_dict = dict()
-def load_weights_from_file(weight_file):
-    try:
-        weights_dict = np.load(weight_file, allow_pickle=True).item()
-    except:
-        weights_dict = np.load(weight_file, allow_pickle=True, encoding='bytes').item()
 
-    return weights_dict
+""" + self.weight_loader_code + """
+
+load_weights_from_file = load_weights
 
 
 def set_layer_weights(model, weights_dict):
@@ -152,12 +149,12 @@ def KitModel(weight_file = None):
 
     def _emit_activation(self, IR_node, op, in_scope=False):
         if in_scope:
-            code = "{:<15} = keras.activations.get('{}')({})".format(
+            code = "{:<15} = keras.activations.get({!r})({})".format(
                 IR_node.variable_name,
                 op,
                 self.parent_variable_name(IR_node))
         else:
-            code =  "{:<15} = layers.Activation(name='{}', activation='{}')({})".format(
+            code = "{:<15} = layers.Activation(name={!r}, activation={!r})({})".format(
                 IR_node.variable_name,
                 IR_node.name,
                 op,
@@ -177,7 +174,7 @@ def KitModel(weight_file = None):
             IR_node.in_edges.append(IR_node.in_edges[0])
         inputs = ', '.join('%s' % self.parent_variable_name(IR_node, i) for i in IR_node.in_edges)
         axis = ' axis = {},'.format(IR_node.get_attr('axis')) if 'axis' in IR_node.layer.attr else ""
-        code =  "{:<15} = layers.{}(name = '{}', inputs = [{}])".format(
+        code = "{:<15} = layers.{}(name = {!r}, inputs = [{}])".format(
             IR_node.variable_name,
             func,
             IR_node.name,

@@ -46,7 +46,7 @@ Keras model resnet50 is saved in [./imagenet_resnet50.h5]
 Above MMdnn@0.1.4, we provide one command to achieve the conversion
 
 ```bash
-$ mmconvert -sf keras -iw imagenet_resnet50.h5 -df cntk -om keras_resnet50.dnn
+$ mmconvert -sf keras -iw imagenet_resnet50.h5 -df cntk -om keras_resnet50.dnn --trust-model
 .
 .
 .
@@ -64,7 +64,7 @@ Then you get the CNTK original model *keras_resnet50.dnn* converted from Caffe. 
 You can use following bash command to convert the network architecture [*imagenet_inceptionv3.json*] to IR architecture file [*inception_v3.pb*], [*inception_v3.json*]. You can convert only network structure to IR for visualization or training in other frameworks.
 
 ```bash
-$ mmtoir -f keras -d inception_v3 -n imagenet_inceptionv3.json
+$ mmtoir -f keras -d inception_v3 -n imagenet_inceptionv3.json --trust-model
 
 Using TensorFlow backend.
 IR network structure is saved as [inception_v3.json].
@@ -79,7 +79,7 @@ Warning: weights are not loaded.
 You can use following bash command to convert the network architecture [*imagenet_inceptionv3.json*] with weights [*imagenet_inceptionv3.h5*] to IR architecture file [*inception_v3.pb*], [*inception_v3.json*] and IR weights file [*inception_v3.npy*]
 
 ```bash
-$ mmtoir -f keras -d inception_v3 -n imagenet_inceptionv3.json -w imagenet_inceptionv3.h5
+$ mmtoir -f keras -d inception_v3 -n imagenet_inceptionv3.json -w imagenet_inceptionv3.h5 --trust-model
 
 Using TensorFlow backend.
 .

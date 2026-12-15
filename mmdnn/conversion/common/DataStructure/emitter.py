@@ -2,10 +2,13 @@
 #  Copyright (c) Microsoft Corporation. All rights reserved.
 #  Licensed under the MIT License. See License.txt in the project root for license information.
 # ----------------------------------------------------------------------------------------------
+from inspect import getsource
+
 from six import string_types as _string_types
 
 import mmdnn.conversion.common.IR.graph_pb2 as graph_pb2
 from mmdnn.conversion.common.IR.graph_pb2 import NodeDef, GraphDef, DataType
+from mmdnn.conversion.common.weights import load_weights, save_weights
 
 
 class Emitter(object):
@@ -28,13 +31,14 @@ class Emitter(object):
             self.body_code += ("    " * indent) + code + '\n'
 
     def _load_weights(self, file_name=None):
-        import numpy as np
+        if file_name is None:
+            raise ValueError('A weight file is required.')
+        self.weights_dict = load_weights(file_name)
         self.weight_loaded = True
-        try:
-            self.weights_dict = np.load(file_name,
-                                        allow_pickle=True).item()  # made default False in response to CVE-2019-6446
-        except:
-            self.weights_dict = np.load(file_name, encoding='bytes', allow_pickle=True).item()
+
+    @property
+    def weight_loader_code(self):
+        return getsource(load_weights)
 
     def parent_variable_name(self, IR_node, path_or_name=[0]):
         if isinstance(path_or_name, _string_types):
@@ -46,7 +50,7 @@ class Emitter(object):
         return self.IR_graph.get_parent_variable_name(IR_node.name, path)
 
     def _build(self):
-        self.IR_graph.build()
+        self.IR_graph.build(emitting_python=True)
 
     def gen_code(self, phase):
         raise NotImplementedError("do not use base emitter class.")
@@ -59,9 +63,7 @@ class Emitter(object):
 
     @staticmethod
     def save_weights(weights, filename):
-        import numpy as np
-        with open(filename, 'wb') as of:
-            np.save(of, weights)
+        save_weights(weights, filename)
         print("Target weights are saved as [{}].".format(filename))
 
     @staticmethod

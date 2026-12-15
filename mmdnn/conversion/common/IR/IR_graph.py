@@ -3,10 +3,40 @@
 #  Licensed under the MIT License. See License.txt in the project root for license information.
 #----------------------------------------------------------------------------------------------
 
+import keyword
+import re
+
 import mmdnn.conversion.common.IR.graph_pb2 as graph_pb2
 from mmdnn.conversion.common.utils import *
 from mmdnn.conversion.common.IR.graph_pb2 import TensorShape, AttrValue
 from mmdnn.conversion.common.DataStructure.graph import Graph, GraphNode
+
+
+_NODE_NAME = r'[A-Za-z0-9_./\[\]-]+'
+_NODE_NAME_PATTERN = re.compile(_NODE_NAME)
+_INPUT_NAME_PATTERN = re.compile(_NODE_NAME + r'(?::(?:0|[1-9][0-9]*))?')
+_SCOPE_PATTERN = re.compile(rb'[A-Za-z0-9_/]*')
+_ATTRIBUTE_TOKEN = re.compile(rb'[A-Za-z0-9_]*')
+
+
+def _validate_codegen_fields(layer):
+    # Legacy emitters interpolate names, scopes, and string attributes into Python source.
+    if not _NODE_NAME_PATTERN.fullmatch(layer.name):
+        raise ValueError('Invalid IR node name for code generation: {!r}'.format(layer.name))
+
+    for edge in layer.input:
+        if not _INPUT_NAME_PATTERN.fullmatch(edge):
+            raise ValueError('Invalid IR input reference for code generation: {!r}'.format(edge))
+
+    for key, attr in layer.attr.items():
+        field = attr.WhichOneof('value')
+        if key == 'scope':
+            if (field != 's') or not _SCOPE_PATTERN.fullmatch(attr.s):
+                raise ValueError('Invalid IR scope for code generation on node {!r}'.format(layer.name))
+        elif field == 's' and not _ATTRIBUTE_TOKEN.fullmatch(attr.s):
+            raise ValueError('Invalid IR token in attribute {!r} on node {!r}'.format(key, layer.name))
+        elif field == 'list' and any(not _ATTRIBUTE_TOKEN.fullmatch(value) for value in attr.list.s):
+            raise ValueError('Invalid IR token in attribute {!r} on node {!r}'.format(key, layer.name))
 
 
 def load_protobuf_from_file(container, filename):
@@ -98,9 +128,19 @@ class IRGraph(Graph):
         self.layer_map = dict(filter(lambda layer: layer[1].in_edges or layer[1].out_edges, self.layer_map.items()))
 
 
-    def build(self):
+    def build(self, *, emitting_python=False):
+        variable_names = set()
         for layer in self.model.node:
-            self.layer_map[layer.name] = IRGraphNode(layer)
+            node = IRGraphNode(layer)
+            if emitting_python:
+                _validate_codegen_fields(layer)
+                variable_name = node.variable_name
+                if (not variable_name.isidentifier()) or keyword.iskeyword(variable_name):
+                    raise ValueError('IR node {!r} does not map to a Python identifier.'.format(layer.name))
+                if variable_name in variable_names:
+                    raise ValueError('Conflicting Python identifier {!r} for IR node {!r}.'.format(variable_name, layer.name))
+                variable_names.add(variable_name)
+            self.layer_map[layer.name] = node
             self.layer_name_map[layer.name] = layer.name
 
         for i, layer in enumerate(self.model.node):

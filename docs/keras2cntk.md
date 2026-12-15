@@ -45,7 +45,7 @@ We provide two ways to convert models.
 For versions above MMdnn@0.1.4, we provide one command to achieve converting a Keras Model to CNTK.
 
 ```bash
-$ mmconvert -sf keras -iw imagenet_inception_v3.h5 -df cntk -om keras_to_cntk_inception_v3.dnn
+$ mmconvert -sf keras -iw imagenet_inception_v3.h5 -df cntk -om keras_to_cntk_inception_v3.dnn --trust-model
 .
 .
 .
@@ -59,7 +59,7 @@ Now you've got the CNTK original model *keras_to_cntk_inception_v3.dnn*, convert
 #### Convert the pre-trained model files to intermediate representation
 
 ```bash
-$ mmtoir -f keras -w imagenet_inception_v3.h5 -o converted
+$ mmtoir -f keras -w imagenet_inception_v3.h5 -o converted --trust-model
 
 Using TensorFlow backend.
 .
@@ -88,7 +88,7 @@ With these three steps, you have already converted the pre-trained Keras Incepti
 #### Dump the original CNTK model
 
 ```bash
-$ mmtomodel -f cntk -in converted_cntk -iw converted.npy -o cntk_inception_v3.dnn
+$ mmtomodel -f cntk -in converted_cntk -iw converted.npy -o cntk_inception_v3.dnn --trust-network-code
 .
 .
 .

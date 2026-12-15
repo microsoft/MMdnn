@@ -37,7 +37,7 @@ class PytorchEmitter(Emitter):
 
         self.init_code = str()
         self.IR_graph = IRGraph(network_path)
-        self.IR_graph.build()
+        self._build()
         self._load_weights(weight_path)
 
         folder = Folder(self.IR_graph, self.weights_dict)
@@ -58,7 +58,7 @@ class PytorchEmitter(Emitter):
     def parent_variable_name(self, IR_node, path=[0], weight_type='weights'):
         if not IR_node.in_edges and IR_node.name in self.weights_dict.keys():
             self.weights_dict[IR_node.name][weight_type] = self.weights_dict[IR_node.name][weight_type]
-            return "torch.from_numpy(_weights_dict['{}']['{}'])".format(IR_node.name, weight_type)
+            return "torch.from_numpy(_weights_dict[{!r}][{!r}])".format(IR_node.name, weight_type)
 
         return super(PytorchEmitter, self).parent_variable_name(IR_node, path)
 
@@ -73,16 +73,7 @@ import math
 
 _weights_dict = dict()
 
-def load_weights(weight_file):
-    if weight_file == None:
-        return
-
-    try:
-        weights_dict = np.load(weight_file, allow_pickle=True).item()
-    except:
-        weights_dict = np.load(weight_file, allow_pickle=True, encoding='bytes').item()
-
-    return weights_dict
+""" + self.weight_loader_code + """
 
 class KitModel(nn.Module):
 """
@@ -163,7 +154,7 @@ class KitModel(nn.Module):
         else:
             group = IR_node.get_attr('group', 1)
 
-        self.add_init(2, "self.{} = self.__conv({}, name='{}', in_channels={}, out_channels={}, kernel_size={}, stride={}, groups={}, bias={})".format(
+        self.add_init(2, "self.{} = self.__conv({}, name={!r}, in_channels={}, out_channels={}, kernel_size={}, stride={}, groups={}, bias={})".format(
             IR_node.variable_name,
             dim,
             IR_node.name,

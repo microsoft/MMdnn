@@ -59,17 +59,7 @@ from cntk.contrib.crosstalkcaffe.unimodel.cntkinstance import BlockApiSetup
 
 _weights_dict = dict()
 
-def load_weights(weight_file):
-    if weight_file == None:
-        return
-
-    try:
-        weights_dict = np.load(weight_file, allow_pickle=True).item()
-    except:
-        weights_dict = np.load(weight_file, allow_pickle=True, encoding='bytes').item()
-
-    return weights_dict
-
+""" + self.weight_loader_code + """
 
 def KitModel(weight_file = None):
     global _weights_dict
@@ -270,7 +260,7 @@ def KitModel(weight_file = None):
         shape_str = self._shapeToStr(IR_node.IR_layer.attr["shape"].shape)
         
         dtype_str = ", dtype = {}".format(self.dtype_map[IR_node.layer.attr['dtype'].type]) if 'dtype' in IR_node.layer.attr else ""
-        code = "{:<15} = cntk.sequence.input_variable(({},) {}, name='{}')".format(
+        code = "{:<15} = cntk.sequence.input_variable(({},) {}, name={!r})".format(
             IR_node.variable_name,
             shape_str,
             dtype_str,

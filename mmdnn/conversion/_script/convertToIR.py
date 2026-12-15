@@ -1,9 +1,13 @@
 import sys as _sys
 import google.protobuf.text_format as text_format
 from six import text_type as _text_type
+from mmdnn.conversion.common.model_loading import require_trusted_model
 
 
 def _convert(args):
+    if args.srcFramework in ('keras', 'pytorch', 'torch', 'torch7'):
+        require_trusted_model(args.trust_model, args.srcFramework)
+
     if args.inputShape != None:
         inputshape = []
         for x in args.inputShape:
@@ -26,9 +30,8 @@ def _convert(args):
             of.write(prototxt)
         print ("IR network structure is saved as [{}.pb].".format(args.dstPath))
 
-        import numpy as np
-        with open(args.dstPath + ".npy", 'wb') as of:
-            np.save(of, data)
+        from mmdnn.conversion.common.weights import save_weights
+        save_weights(data, args.dstPath + ".npy")
         print ("IR weights are saved as [{}.npy].".format(args.dstPath))
 
         return 0
@@ -43,7 +46,7 @@ def _convert(args):
             model = args.weights
 
         from mmdnn.conversion.keras.keras2_parser import Keras2Parser
-        parser = Keras2Parser(model)
+        parser = Keras2Parser(model, trust_model=args.trust_model)
 
     elif args.srcFramework == 'tensorflow' or args.srcFramework == 'tf':
         assert args.network or args.weights
@@ -92,15 +95,15 @@ def _convert(args):
         model = args.network or args.weights
         assert model != None
         if torch.__version__ == "0.4.0":
-            parser = PytorchParser040(model, inputshape[0])
+            parser = PytorchParser040(model, inputshape[0], trust_model=args.trust_model)
         else:
-            parser = PytorchParser151(model, inputshape[0])
+            parser = PytorchParser151(model, inputshape[0], trust_model=args.trust_model)
 
     elif args.srcFramework == 'torch' or args.srcFramework == 'torch7':
         from mmdnn.conversion.torch.torch_parser import TorchParser
         model = args.network or args.weights
         assert model != None
-        parser = TorchParser(model, inputshape[0])
+        parser = TorchParser(model, inputshape[0], trust_model=args.trust_model)
 
     elif args.srcFramework == 'onnx':
         from mmdnn.conversion.onnx.onnx_parser import ONNXParser
@@ -144,6 +147,10 @@ def _get_parser():
         type=_text_type,
         default=None,
         help='Path to the model network file of the external tool (e.g caffe prototxt, keras json')
+
+    parser.add_argument(
+        '--trust-model', action='store_true',
+        help='Allow a trusted PyTorch, Torch7, or legacy Keras file to execute code while loading.')
 
     parser.add_argument(
         '--dstPath', '-d', '-o',

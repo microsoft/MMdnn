@@ -1,12 +1,15 @@
 from __future__ import absolute_import
 from __future__ import print_function
 
+import json
 import os
 TEST_ONNX = os.environ.get('TEST_ONNX')
 import sys
 import imp
+from unittest import SkipTest
 import numpy as np
 from mmdnn.conversion.examples.imagenet_test import TestKit
+from mmdnn.conversion.common.weights import save_weights
 import utils
 from utils import *
 from datetime import datetime
@@ -44,6 +47,14 @@ def check_env(source_framework, target_framework, model_name):
     return True
 
 
+def model_sha256(framework, architecture):
+    key = '{}/{}'.format(framework, architecture)
+    digests = json.loads(os.environ.get('MMDNN_TEST_MODEL_SHA256', '{}'))
+    if key not in digests:
+        raise SkipTest('Provide trusted fixture digests for {} in MMDNN_TEST_MODEL_SHA256.'.format(key))
+    return digests[key]
+
+
 class TestModels(CorrectnessTest):
 
     image_path = "mmdnn/conversion/examples/data/seagull.jpg"
@@ -65,7 +76,9 @@ class TestModels(CorrectnessTest):
         from mmdnn.conversion.tensorflow.tensorflow_parser import TensorflowParser
 
         # get original model prediction result
-        original_predict = tensorflow_extractor.inference(architecture_name, None, TestModels.cachedir, test_input_path)
+        original_predict = tensorflow_extractor.inference(
+            architecture_name, None, TestModels.cachedir, test_input_path,
+            sha256=model_sha256('tensorflow', architecture_name))
         del tensorflow_extractor
 
         # original to IR
@@ -87,7 +100,9 @@ class TestModels(CorrectnessTest):
         from mmdnn.conversion.tensorflow.tensorflow_frozenparser import TensorflowParser2
 
         # get original model prediction result
-        original_predict = tensorflow_extractor.inference(architecture_name, None, TestModels.cachedir, test_input_path, is_frozen = True)
+        original_predict = tensorflow_extractor.inference(
+            architecture_name, None, TestModels.cachedir, test_input_path, is_frozen=True,
+            sha256=model_sha256('tensorflow', architecture_name + '_frozen'))
         para = tensorflow_extractor.get_frozen_para(architecture_name)
         del tensorflow_extractor
 
@@ -107,16 +122,18 @@ class TestModels(CorrectnessTest):
         from mmdnn.conversion.keras.keras2_parser import Keras2Parser
 
         # download model
-        model_filename = keras_extractor.download(architecture_name, TestModels.cachedir)
+        sha256 = model_sha256('keras', architecture_name) if architecture_name in keras_extractor.thirdparty_map else None
+        model_filename = keras_extractor.download(architecture_name, TestModels.cachedir, sha256=sha256)
 
         # get original model prediction result
-        original_predict = keras_extractor.inference(architecture_name, model_filename, TestModels.cachedir, test_input_path)
+        original_predict = keras_extractor.inference(
+            architecture_name, model_filename, TestModels.cachedir, test_input_path, trust_model=True)
         # print(original_predict)
         del keras_extractor
 
         # original to IR
         IR_file = TestModels.tmpdir + 'keras_' + architecture_name + "_converted"
-        parser = Keras2Parser(model_filename)
+        parser = Keras2Parser(model_filename, trust_model=True)
         parser.run(IR_file)
         del parser
         del Keras2Parser
@@ -156,7 +173,8 @@ class TestModels(CorrectnessTest):
         from mmdnn.conversion.examples.caffe.extractor import caffe_extractor
 
         # download model
-        architecture_file, weight_file = caffe_extractor.download(architecture_name, TestModels.cachedir)
+        architecture_file, weight_file = caffe_extractor.download(
+            architecture_name, TestModels.cachedir, sha256=model_sha256('caffe', architecture_name))
 
         # get original model prediction result
         original_predict = caffe_extractor.inference(architecture_name, (architecture_file, weight_file), TestModels.cachedir, test_input_path)
@@ -178,10 +196,8 @@ class TestModels(CorrectnessTest):
             of.write(prototxt)
         print ("IR network structure is saved as [{}].".format(pb_path))
 
-        import numpy as np
         npy_path = IR_file + '.npy'
-        with open(npy_path, 'wb') as of:
-            np.save(of, data)
+        save_weights(data, npy_path)
         print ("IR weights are saved as [{}].".format(npy_path))
 
         if original_predict.ndim == 3:
@@ -262,7 +278,8 @@ class TestModels(CorrectnessTest):
 
 
         # get original model prediction result
-        original_predict = pytorch_extractor.inference(architecture_name, architecture_file, test_input_path)
+        original_predict = pytorch_extractor.inference(
+            architecture_name, architecture_file, test_input_path, trust_model=True)
         del pytorch_extractor
 
         # get shape
@@ -286,9 +303,9 @@ class TestModels(CorrectnessTest):
          # original to IR
         IR_file = TestModels.tmpdir + 'pytorch_' + architecture_name + "_converted"
         if torch.__version__ == "0.4.0":
-            parser = PytorchParser040(architecture_file, [3, size, size])
+            parser = PytorchParser040(architecture_file, [3, size, size], trust_model=True)
         else:
-            parser = PytorchParser151(architecture_file, [3, size, size])
+            parser = PytorchParser151(architecture_file, [3, size, size], trust_model=True)
         parser.run(IR_file)
         del parser
         del PytorchParser040
@@ -942,6 +959,8 @@ class TestModels(CorrectnessTest):
         ensure_dir(self.cachedir)
         ensure_dir(self.tmpdir)
 
+        tested = False
+        skipped = []
         for network_name in self.test_table[original_framework].keys():
             print("[{}] Testing {} {} starts.".format(datetime.now(), original_framework, network_name), file=sys.stderr)
 
@@ -949,7 +968,12 @@ class TestModels(CorrectnessTest):
             test_input = self._get_test_input(network_name)
 
             # get original model prediction result
-            original_predict = parser(network_name, test_input)
+            try:
+                original_predict = parser(network_name, test_input)
+            except SkipTest as error:
+                skipped.append(str(error))
+                print("Skipping {} {}: {}".format(original_framework, network_name, error), file=sys.stderr)
+                continue
 
 
             IR_file = TestModels.tmpdir + original_framework + '_' + network_name + "_converted"
@@ -988,7 +1012,11 @@ class TestModels(CorrectnessTest):
 
             os.remove(IR_file + ".pb")
             os.remove(IR_file + ".npy")
+            tested = True
             print("[{}] Testing {} {} passed.".format(datetime.now(), original_framework, network_name), file=sys.stderr)
+
+        if skipped and not tested:
+            self.skipTest('; '.join(skipped))
 
         print("[{}] Testing {} models passed.".format(datetime.now(), original_framework), file=sys.stderr)
 

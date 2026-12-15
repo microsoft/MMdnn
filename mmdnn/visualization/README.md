@@ -8,6 +8,9 @@
 
     node app.js
 
+The browser loads D3 and Dagre from HTTPS URLs pinned by version and Subresource
+Integrity. Update the version and integrity value together in `index.html`.
+
 ## Test layer details
 
 From this directory, start a local test server:

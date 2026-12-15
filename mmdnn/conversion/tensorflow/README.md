@@ -31,7 +31,7 @@ We will give an example to convert TensorFlow **resnet** slim model with checkpo
 
 ```bash
 # Download TensorFlow pre-trained model first
-$ mmdownload -f tensorflow -n resnet_v2_152
+$ mmdownload -f tensorflow -n resnet_v2_152 --sha256 "$MODEL_SHA256"
 
 Downloading file [./resnet_v2_152_2017_04_14.tar.gz] from [http://download.tensorflow.org/models/resnet_v2_152_2017_04_14.tar.gz]
 100% [......................................................................] 675629399 / 675629399
@@ -56,7 +56,7 @@ We will give an example to convert TensorFlow **mobilenet** slim model with froz
 
 ```bash
 # Download TensorFlow pre-trained model first
-$ mmdownload -f tensorflow -n mobilenet_v1_1.0_frozen
+$ mmdownload -f tensorflow -n mobilenet_v1_1.0_frozen --sha256 "$MODEL_SHA256"
 
 Downloading file [mobilenet_v1_1.0_224_frozen.tgz] from [https://storage.googleapis.com/download.tensorflow.org/models/mobilenet_v1_1.0_224_frozen.tgz]
 progress: 18712.0 KB downloaded, 100%k
@@ -130,7 +130,7 @@ Target network code snippet is saved as [tf_mobilenet.py].
 Target weights are saved as [tf_mobilenet.npy].
 
 # Use Caffe network building code to generate an original Caffe model
-$ mmtomodel -f caffe -in tf_mobilenet.py -iw tf_mobilenet.npy -o tf_mobilenet
+$ mmtomodel -f caffe -in tf_mobilenet.py -iw tf_mobilenet.npy -o tf_mobilenet --trust-network-code
 .
 .
 .
@@ -155,7 +155,7 @@ Target network code snippet is saved as [tf_resnet152.py].
 After generating the Tensorflow code snippet, you can convert the Tensorflow code snippet and IR weights file to Tensorflow original model for further usage.There are two types of dump tags: SERVING and TRAINING.
 
 ```bash
-$ mmtomodel -f tensorflow -in tf_resnet152.py -iw resnet152.npy -o tf_resnet152 --dump_tag SERVING
+$ mmtomodel -f tensorflow -in tf_resnet152.py -iw resnet152.npy -o tf_resnet152 --dump_tag SERVING --trust-network-code
 .
 .
 .

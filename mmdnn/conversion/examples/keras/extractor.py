@@ -9,12 +9,13 @@ import keras
 from keras import backend as K
 from mmdnn.conversion.examples.imagenet_test import TestKit
 from mmdnn.conversion.examples.extractor import base_extractor
-from mmdnn.conversion.common.utils import download_file
+from mmdnn.conversion.common.utils import download_verified_file
+from mmdnn.conversion.common.model_loading import require_trusted_model
 
 
 class keras_extractor(base_extractor):
 
-    MMDNN_BASE_URL = 'http://mmdnn.eastasia.cloudapp.azure.com:89/models/'
+    MMDNN_BASE_URL = 'https://mmdnn.eastasia.cloudapp.azure.com:89/models/'
 
     architecture_map = {
         'inception_v3'        : lambda : keras.applications.inception_v3.InceptionV3(input_shape=(299, 299, 3)),
@@ -50,12 +51,13 @@ class keras_extractor(base_extractor):
 
 
     @classmethod
-    def download(cls, architecture, path="./"):
+    def download(cls, architecture, path="./", *, sha256=None):
         if architecture in cls.thirdparty_map:
-            weight_file = download_file(cls.thirdparty_map[architecture], directory=path)
-            return weight_file
+            return download_verified_file(cls.thirdparty_map[architecture], sha256, directory=path)
 
         elif cls.sanity_check(architecture):
+            if sha256 is not None:
+                raise ValueError('A custom SHA-256 digest is only supported for third-party Keras models.')
             output_filename = path + 'imagenet_{}.h5'.format(architecture)
             if os.path.exists(output_filename) == False:
                 model = cls.architecture_map[architecture]()
@@ -74,9 +76,10 @@ class keras_extractor(base_extractor):
 
 
     @classmethod
-    def inference(cls, architecture, files, path, image_path):
+    def inference(cls, architecture, files, path, image_path, *, trust_model=False):
         if architecture in cls.thirdparty_map:
-            model = keras.models.load_model(files)
+            require_trusted_model(trust_model, 'Legacy Keras')
+            model = keras.models.load_model(files, compile=False)
 
         elif cls.sanity_check(architecture):
             model = cls.architecture_map[architecture]()

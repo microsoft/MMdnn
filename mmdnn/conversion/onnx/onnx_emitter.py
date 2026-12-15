@@ -23,7 +23,7 @@ class OnnxEmitter(Emitter):
             raise ValueError("IR architecture file [{}] is not found.".format(architecture))
         else:
             self.IR_graph = IRGraph(architecture)
-            self.IR_graph.build()
+            self._build()
 
         if os.path.exists(weight) == False:
             raise ValueError("IR weight file [{}] is not found.".format(weight))
@@ -38,17 +38,7 @@ import onnx
 
 _weights_dict = dict()
 
-def load_weights(weight_file):
-    if weight_file == None:
-        return
-
-    try:
-        weights_dict = np.load(weight_file, allow_pickle=True).item()
-    except:
-        weights_dict = np.load(weight_file, allow_pickle=True, encoding='bytes').item()
-
-    return weights_dict
-
+""" + self.weight_loader_code + """
 
 def KitModel(weight_file = None):
     global _weights_dict
