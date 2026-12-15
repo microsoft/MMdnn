@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Layer config regression tests</title>
+<body>
+<input id="importModel" hidden>
+<div id="layerName" hidden></div>
+<div id="layerConfig" hidden></div>
+<pre id="result">RUNNING</pre>
+<script>
+    const d3 = {schemeCategory20: []}
+    const standalone = location.search === '?standalone'
+    const source = standalone ? '../draw.js' : '../public/draw.js'
+    const result = document.getElementById('result')
+
+    function assert(condition, message) {
+        if (!condition) {
+            throw new Error(message)
+        }
+    }
+
+    function checkLayerConfig() {
+        try {
+            const panel = document.getElementById('layerConfig')
+            const key = '<em>key</em>'
+            const value = '<em>value</em> &lt; "quoted"'
+            const nestedValue = '<em>nested value</em>'
+            const arrayValue = '<em>array value</em>'
+            const decodedValue = '<em>decoded value</em>'
+            const size = '<em>size</em>'
+            const ir = [{
+                name: 'conv',
+                attr: {
+                    [key]: value,
+                    nested: {entries: [{leaf: nestedValue}]},
+                    items: [1, arrayValue],
+                    s: btoa(decodedValue),
+                    dim: [{size}],
+                    optional: null
+                }
+            }]
+
+            selectLayer({label: 'conv:Conv'}, ir, 'IR')
+            const keys = Array.from(panel.querySelectorAll('b'), bold => bold.textContent)
+            assert(keys.includes(key), 'IR config key was not rendered literally')
+            for (const text of [value, nestedValue, `1,${arrayValue}`, size, 'optional: null']) {
+                assert(panel.textContent.includes(text), `IR config value was not rendered literally: ${text}`)
+            }
+            if (standalone) {
+                assert(panel.textContent.includes(decodedValue), 'Decoded IR string was not rendered literally')
+            }
+            assert(panel.querySelector('em') === null, 'IR config text created an HTML element')
+
+            const kerasValue = '<em>Keras value</em>'
+            const keras = [{name: 'dense', label: 'Dense', config: {activation: kerasValue}}]
+            selectLayer({label: 'dense:Dense'}, keras, 'keras')
+            assert(panel.textContent.includes(`activation: ${kerasValue}`), 'Keras config was not rendered literally')
+            assert(panel.querySelector('em') === null, 'Keras config text created an HTML element')
+            assert(!panel.textContent.includes(value), 'Previous layer config was not cleared')
+            result.textContent = 'PASS'
+        } catch (error) {
+            result.textContent = `FAIL\n${source}: ${error.message}`
+        }
+    }
+
+    const script = document.createElement('script')
+    script.src = source
+    script.onload = checkLayerConfig
+    script.onerror = () => {
+        result.textContent = `FAIL\nCould not load ${source}`
+    }
+    document.body.appendChild(script)
+</script>
+</body>
+</html>
