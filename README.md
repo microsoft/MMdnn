@@ -131,11 +131,37 @@ Yolo3                                                                       |   
 One command to achieve the conversion. Using TensorFlow **ResNet V2 152** to PyTorch as our example.
 
 ```bash
-$ mmdownload -f tensorflow -n resnet_v2_152 -o ./
+$ mmdownload -f tensorflow -n resnet_v2_152 -o ./ --sha256 "$MODEL_SHA256"
 $ mmconvert -sf tensorflow -in imagenet_resnet_v2_152.ckpt.meta -iw imagenet_resnet_v2_152.ckpt --dstNodeName MMdnn_Output -df pytorch -om tf_resnet_to_pth.pth
 ```
 
 Done.
+
+#### Model file safety
+
+Set `MODEL_SHA256` to the artifact's SHA-256 from a source you trust before
+running the download example. TensorFlow and third-party Keras downloads
+require one digest; Caffe requires two in order: prototxt, then caffemodel.
+Downloads require HTTPS, and cached files must match the same digests. If a
+legacy host no longer supports HTTPS, obtain the artifact from a trusted source
+and place it under the expected filename in the download directory. Do not use
+a hash obtained through the same untrusted download.
+
+Legacy Keras, full PyTorch `.pth`, and Torch7 `.t7` files can execute code when
+loaded. Convert them only if you trust their source and explicitly pass
+`--trust-model`. Likewise, `mmtomodel` executes the input Python file and
+requires `--trust-network-code`. It does not add the input file's directory to
+Python's import path. Neither flag makes an untrusted file safe.
+
+MMdnn now writes a data-only weight archive under the existing `.npy` filename
+and loads it without pickle. Regenerate older IR weight files from trusted
+source models before using them with current converters. Python emitters reject
+IR names, input references, scopes, and string tokens that cannot safely be
+interpolated into generated code.
+
+For the network-dependent ImageNet tests, `MMDNN_TEST_MODEL_SHA256` is a JSON
+mapping from `framework/model` to the trusted digest (or a two-element list
+for Caffe). Tests skip affected downloads if a digest is missing.
 
 #### On-going frameworks
 

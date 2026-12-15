@@ -9,6 +9,7 @@ import os
 from mmdnn.conversion.examples.imagenet_test import TestKit
 from mmdnn.conversion.examples.extractor import base_extractor
 from mmdnn.conversion.common.utils import download_file
+from mmdnn.conversion.common.model_loading import load_pytorch_model
 import torch
 import torchvision.models as models
 
@@ -45,8 +46,8 @@ class pytorch_extractor(base_extractor):
 
 
     @classmethod
-    def inference(cls, architecture, path, image_path):
-        model = torch.load(path)
+    def inference(cls, architecture, path, image_path, *, trust_model=False):
+        model = load_pytorch_model(path, trust_model=trust_model)
 
         model.eval()
 

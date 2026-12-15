@@ -27,6 +27,9 @@ def _get_parser():
         default=None,
         help='Path to the model network file of the external tool (e.g caffe prototxt, keras json')
     parser.add_argument(
+        '--trust-model', action='store_true',
+        help='Allow a trusted PyTorch or legacy Keras file to execute code while loading.')
+    parser.add_argument(
         '--dstFramework', '-df',
         type=_text_type,
         choices=['caffe', 'caffe2', 'cntk', 'mxnet', 'keras', 'tensorflow', 'coreml', 'pytorch', 'onnx'],
@@ -53,6 +56,8 @@ def _extract_ir_args(args, unknown_args, temp_filename):
         unknown_args.extend(['--weights', args.inputWeight])
     if args.inputNetwork is not None:
         unknown_args.extend(['--network', args.inputNetwork])
+    if args.trust_model:
+        unknown_args.append('--trust-model')
     unknown_args.extend(['--dstPath', temp_filename])
 
     ir_parser = convertToIR._get_parser()
@@ -109,7 +114,8 @@ def _main():
         if int(ret) != 0:
             _sys.exit(int(ret))
         from mmdnn.conversion._script.dump_code import dump_code
-        dump_code(args.dstFramework, network_filename + '.py', temp_filename + '.npy', args.outputModel, args.dump_tag)
+        dump_code(args.dstFramework, network_filename + '.py', temp_filename + '.npy',
+                  args.outputModel, args.dump_tag, trust_network_code=True)
         remove_temp_files(temp_filename)
 
     else:

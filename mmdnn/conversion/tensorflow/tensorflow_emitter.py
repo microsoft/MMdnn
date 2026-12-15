@@ -35,24 +35,12 @@ _weights_dict = dict()
 
 is_train = {}
 
-def load_weights(weight_file):
-    import numpy as np
-
-    if weight_file == None:
-        return
-
-    try:
-        weights_dict = np.load(weight_file, allow_pickle=True).item()
-    except:
-        weights_dict = np.load(weight_file, allow_pickle=True, encoding='bytes').item()
-
-    return weights_dict
-
+""".format(self.trainable) + self.weight_loader_code + """
 
 def KitModel(weight_file = None):
     global _weights_dict
     _weights_dict = load_weights(weight_file)
-""".format(self.trainable)
+"""
 
 
     def __init__(self, model):
@@ -109,7 +97,7 @@ def KitModel(weight_file = None):
 
     def parent_variable_name(self, IR_node, path=[0]):
         if not IR_node.in_edges and IR_node.name in self.weights_dict.keys():
-            return "tf.constant(_weights_dict['{}']['weights'], name='{}')".format(
+            return "tf.constant(_weights_dict[{!r}]['weights'], name={!r})".format(
                 IR_node.name,
                 IR_node.name)
         return super(TensorflowEmitter, self).parent_variable_name(IR_node, path)
@@ -126,7 +114,7 @@ def KitModel(weight_file = None):
         strides_str = ', '.join('%s' % i for i in IR_node.get_attr('strides')[1:-1])
         input_node, padding = self._defuse_padding(IR_node)
         data_format = IR_node.get_attr('data_format')
-        code = "{:<15} = convolution({}, group={}, strides=[{}], padding='{}', name='{}')".format(
+        code = "{:<15} = convolution({}, group={}, strides=[{}], padding={!r}, name={!r})".format(
             IR_node.variable_name,
             input_node,
             IR_node.get_attr('group', 1),
@@ -170,9 +158,11 @@ def KitModel(weight_file = None):
             dtype_str = "{}".format(self.dtype_map[IR_node.layer.attr['dtype'].type])
         else:
             dtype_str = "tf.float32"
-        code = "{:<15} = tf.constant({}, dtype={}, name='{}')".format(
+        value = IR_node.get_attr('value')
+        initializer = "_weights_dict[{!r}]['value']".format(IR_node.name) if value is None else repr(value)
+        code = "{:<15} = tf.constant({}, dtype={}, name={!r})".format(
             IR_node.variable_name,
-            "_weights_dict['{}']['value']".format(IR_node.name) if IR_node.get_attr('value')== None else IR_node.get_attr('value'),
+            initializer,
             dtype_str,
             IR_node.name)
 

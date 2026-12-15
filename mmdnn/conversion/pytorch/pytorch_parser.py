@@ -9,6 +9,7 @@ import mmdnn.conversion.common.IR.graph_pb2 as graph_pb2
 from mmdnn.conversion.common.IR.graph_pb2 import NodeDef, GraphDef, DataType
 from mmdnn.conversion.common.utils import *
 from mmdnn.conversion.common.DataStructure.parser import Parser
+from mmdnn.conversion.common.model_loading import load_pytorch_model
 from mmdnn.conversion.pytorch.pytorch_graph import PytorchGraph040
 from mmdnn.conversion.pytorch.pytorch_graph import PytorchGraph151
 import torch
@@ -69,21 +70,13 @@ class PytorchParser(Parser):
     # Public Functions #
     ####################
 
-    def __init__(self, model_file_name, input_shape):
+    def __init__(self, model_file_name, input_shape, *, trust_model=False):
         super(PytorchParser, self).__init__()
         if not os.path.exists(model_file_name):
-            print("Pytorch model file [{}] is not found.".format(model_file_name))
-            assert False
-        # test
+            raise FileNotFoundError("PyTorch model file [{}] is not found.".format(model_file_name))
 
-        # cpu: https://github.com/pytorch/pytorch/issues/5286
-        try:
-            model = torch.load(model_file_name)
-        except:
-            model = torch.load(model_file_name, map_location='cpu')
-
+        self.model = load_pytorch_model(model_file_name, trust_model=trust_model)
         self.weight_loaded = True
-        self.model = model
         # Build network graph
         self.pytorch_graph = None
 
@@ -517,8 +510,8 @@ class PytorchParser(Parser):
 
 class PytorchParser040(PytorchParser):
 
-    def __init__(self, model_file_name, input_shape):
-        super(PytorchParser040, self).__init__(model_file_name, input_shape)
+    def __init__(self, model_file_name, input_shape, *, trust_model=False):
+        super(PytorchParser040, self).__init__(model_file_name, input_shape, trust_model=trust_model)
         self.pytorch_graph = PytorchGraph040(self.model)
         self.build_graph(input_shape)
 
@@ -527,8 +520,8 @@ class PytorchParser040(PytorchParser):
 
 class PytorchParser151(PytorchParser):
 
-    def __init__(self, model_file_name, input_shape):
-        super(PytorchParser151, self).__init__(model_file_name, input_shape)
+    def __init__(self, model_file_name, input_shape, *, trust_model=False):
+        super(PytorchParser151, self).__init__(model_file_name, input_shape, trust_model=trust_model)
         self.pytorch_graph = PytorchGraph151(self.model)
         self.build_graph(input_shape)
 

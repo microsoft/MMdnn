@@ -87,7 +87,7 @@ Predicted: [('n02504458', 'African_elephant', 0.7482961), ('n01871265', 'tusker'
 Just run the one-step command below:
 
 ```bash
-mmconvert -sf keras -iw densenet121.keras -df onnx -om densenet121.onnx
+mmconvert -sf keras -iw densenet121.keras -df onnx -om densenet121.onnx --trust-model
 ```
 
 Here is the output:

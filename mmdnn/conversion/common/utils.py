@@ -215,6 +215,73 @@ def check_zip_file(directory, zipf):
         if not is_within_directory(directory, target_path):
             raise ValueError(f"Path traversal detected: {info.filename}.")
 
+
+def _extract_download(filename, directory):
+    if filename.endswith(('.tar.gz', '.tgz')):
+        import tarfile
+        with tarfile.open(filename) as archive:
+            check_tar_file(directory, archive)
+            archive.extractall(directory)
+    elif filename.endswith('.zip'):
+        import zipfile
+        with zipfile.ZipFile(filename, 'r') as archive:
+            check_zip_file(directory, archive)
+            archive.extractall(directory)
+
+
+def download_verified_file(url, sha256, *, directory='./', local_fname=None, auto_unzip=False):
+    """Verify a pinned SHA-256 before returning or extracting a model artifact."""
+    import hashlib
+    import hmac
+    import re
+    import shutil
+    import tempfile
+    from urllib.parse import urlsplit
+    from urllib.request import build_opener, HTTPRedirectHandler
+
+    if not isinstance(sha256, str) or not re.fullmatch(r'[0-9a-fA-F]{64}', sha256):
+        raise ValueError('A trusted SHA-256 digest is required for {!r}.'.format(url))
+
+    def require_https(source):
+        if urlsplit(source).scheme != 'https':
+            raise ValueError('Refusing to download a model over non-HTTPS: {!r}.'.format(source))
+
+    def verify(path):
+        digest = hashlib.sha256()
+        with open(path, 'rb') as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b''):
+                digest.update(block)
+        if not hmac.compare_digest(digest.hexdigest(), sha256.lower()):
+            raise ValueError('SHA-256 mismatch for {!r}.'.format(filename))
+
+    class HTTPSRedirectHandler(HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            require_https(newurl)
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+    filename = os.path.join(directory, local_fname or os.path.basename(urlsplit(url).path))
+    if os.path.exists(filename):
+        verify(filename)
+    else:
+        require_https(url)
+        os.makedirs(directory, exist_ok=True)
+        temporary = tempfile.NamedTemporaryFile(dir=directory, delete=False)
+        path = temporary.name
+        try:
+            with temporary:
+                with build_opener(HTTPSRedirectHandler()).open(url, timeout=30) as response:
+                    shutil.copyfileobj(response, temporary)
+            verify(path)
+            os.replace(path, filename)
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    if auto_unzip:
+        _extract_download(filename, directory)
+    return filename
+
+
 def download_file(url, directory='./', local_fname=None, force_write=False, auto_unzip=False, compre_type=''):
     """Download the data from source url, unless it's already here.
 
@@ -250,26 +317,12 @@ def download_file(url, directory='./', local_fname=None, force_write=False, auto
             ret = _single_thread_download(url, local_fname)
 
     if auto_unzip:
-        if ret.endswith(".tar.gz") or ret.endswith(".tgz"):
-            try:
-                import tarfile
-                with tarfile.open(ret) as tarf:
-                    check_tar_file(directory, tarf)
-                    tarf.extractall(directory)
-            except ValueError:
-                raise
-            except Exception as e:
-                print(f"Failed to decompress file: {ret} - {e}")
-        elif ret.endswith('.zip'):
-            try:
-                import zipfile
-                with zipfile.ZipFile(ret, 'r') as zipf:
-                    check_zip_file(directory, zipf)
-                    zipf.extractall(directory)
-            except ValueError:
-                raise
-            except Exception as e:
-                print(f"Failed to decompress file: {ret} - {e}")
+        try:
+            _extract_download(ret, directory)
+        except ValueError:
+            raise
+        except Exception as e:
+            print(f"Failed to decompress file: {ret} - {e}")
     return ret
 """
     r = requests.head(url)

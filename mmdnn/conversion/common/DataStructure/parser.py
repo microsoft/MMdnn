@@ -6,6 +6,7 @@
 import numpy as np
 import mmdnn.conversion.common.IR.graph_pb2 as graph_pb2
 from mmdnn.conversion.common.IR.graph_pb2 import NodeDef, GraphDef, DataType
+from mmdnn.conversion.common.weights import save_weights
 
 
 class Parser(object):
@@ -69,8 +70,7 @@ class Parser(object):
 
     def save_weights(self, filename):
         if self.weight_loaded:
-            with open(filename, 'wb') as of:
-                np.save(of, self.weights)
+            save_weights(self.weights, filename)
             print ("IR weights are saved as [{}].".format(filename))
 
         else:

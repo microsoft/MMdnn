@@ -49,17 +49,7 @@ from six import text_type as _text_type
 
 _weights_dict = dict()
 
-def load_weights(weight_file):
-    if weight_file == None:
-        return
-
-    try:
-        weights_dict = np.load(weight_file, allow_pickle=True).item()
-    except:
-        weights_dict = np.load(weight_file, allow_pickle=True, encoding='bytes').item()
-
-    return weights_dict
-
+""" + self.weight_loader_code + """
 
 def KitModel(weight_file = None):
     n = caffe.NetSpec()

@@ -52,7 +52,7 @@ class MXNetEmitter(Emitter):
         elif len(model) == 3:
             network_path = model[0]
             weight_path = model[1]
-            self.output_weights_file = model[2]
+            self.output_weights_file = os.fsdecode(model[2])
             self.output_weights = dict()
             self._load_weights(weight_path)
             self.weights = self.weights_dict
@@ -60,7 +60,7 @@ class MXNetEmitter(Emitter):
             raise ValueError("the # of input arguments [{}] is not supported" % len(model))
 
         self.IR_graph = IRGraph(network_path)
-        self.IR_graph.build()
+        self._build()
 
         folder = Folder(self.IR_graph, self.weights)
         folder.fold()
@@ -129,8 +129,7 @@ def RefactorModel():
             dirname = os.path.dirname(fullpath)
             if not os.path.exists(dirname):
                 os.makedirs(dirname)
-            with open(self.output_weights_file, 'wb') as outfile:
-                np.save(outfile, self.output_weights)
+            self.save_weights(self.output_weights, self.output_weights_file)
 
         comment = "\n    # if a GPU is available, change mx.cpu() to mx.gpu()"
         # We use the real_name for specifying the input layer in data_names
@@ -138,10 +137,10 @@ def RefactorModel():
         # hand, the module API wants the last symbol in the symbol chain, so
         # for the output node we need to use the actual python variable name
         # of the last layer (real_variable_name).
-        last_line = "{:<15} = mx.mod.Module(symbol = {}, context = mx.cpu(), data_names = ['{}'])".format(
+        last_line = "{:<15} = mx.mod.Module(symbol = {}, context = mx.cpu(), data_names = {!r})".format(
             "model",
             ', '.join([self.IR_graph.get_node(name).real_variable_name for name in self.IR_graph.output_layers if self.IR_graph.get_node(name).type !='Pack' and self.IR_graph.get_node(name).type != 'Shape']),
-            ', '.join([self.IR_graph.get_node(name).real_name for name in self.IR_graph.input_layers if self.IR_graph.get_node(name).type != 'Const']))
+            [self.IR_graph.get_node(name).real_name for name in self.IR_graph.input_layers if self.IR_graph.get_node(name).type != 'Const'])
 
         self.add_body(1, comment)
         self.add_body(1, last_line)
@@ -160,7 +159,7 @@ def RefactorModel():
 
         main_code = "if __name__ == '__main__':\n    model = RefactorModel()\n"
         if self.weight_loaded:
-            main_code += "    # remember to adjust params path\n    model = deploy_weight(model, '{}')\n".format(self.output_weights_file)
+            main_code += "    # remember to adjust params path\n    model = deploy_weight(model, {!r})\n".format(self.output_weights_file)
 
         if phase == 'train':
             train_code = """def train(model):
@@ -225,15 +224,12 @@ def predict(model, labels, url):
 
 
     def gen_weight_code(self, shape, phase):
-        str = "def deploy_weight(model, weight_file):\n"
+        str = self.weight_loader_code + "\n\ndef deploy_weight(model, weight_file):\n"
         str += """
     if weight_file == None:
         return
 
-    try:
-        weights_dict = np.load(weight_file, allow_pickle=True).item()
-    except:
-        weights_dict = np.load(weight_file, allow_pickle=True, encoding='bytes').item()
+    weights_dict = load_weights(weight_file)
 
     arg_params = dict()
     aux_params = dict()
@@ -253,7 +249,7 @@ def predict(model, labels, url):
         for k, v in shape.items():
             if not first:
                 str += ", "
-            str += "('" + k + "', " + "(" + v + "))"
+            str += "({!r}, ({}))".format(k, v)
             first = False
         str += "])\n"
         str += "    model.set_params(arg_params = arg_params, aux_params = aux_params, allow_missing = True, allow_extra=True)\n\n    return model\n\n\n"
@@ -479,7 +475,7 @@ def predict(model, labels, url):
         shape = list()
         shape.extend(IR_node.IR_layer.attr["shape"].list.i)
 
-        code = "{:<15} = mx.sym.var('{}')".format(IR_node.variable_name, IR_node.name)
+        code = "{:<15} = mx.sym.var({!r})".format(IR_node.variable_name, IR_node.name)
         return code
 
 

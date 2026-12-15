@@ -12,6 +12,7 @@ from mmdnn.conversion.keras.keras2_graph import Keras2Graph
 import mmdnn.conversion.common.IR.graph_pb2 as graph_pb2
 from mmdnn.conversion.common.IR.graph_pb2 import NodeDef, GraphDef, DataType
 from mmdnn.conversion.common.DataStructure.parser import Parser
+from mmdnn.conversion.common.model_loading import require_trusted_model
 from mmdnn.conversion.common.utils import *
 
 
@@ -59,24 +60,8 @@ class Keras2Parser(Parser):
         from keras.models import model_from_json
 
         # Load the model network
-        json_file = open(model_network_path, 'r')
-        loaded_model_json = json_file.read()
-        json_file.close()
-
-        # Load the model weights
-
-        try:
-            from keras.applications.mobilenet import relu6
-            from keras.applications.mobilenet import DepthwiseConv2D
-            loaded_model = model_from_json(loaded_model_json, custom_objects={
-                'relu6': _keras.applications.mobilenet.relu6,
-                'DepthwiseConv2D': _keras.applications.mobilenet.DepthwiseConv2D})
-        except:
-            import keras.layers as layers
-            loaded_model = model_from_json(loaded_model_json, custom_objects={
-                'relu6': layers.ReLU(6, name='relu6'),
-                'DepthwiseConv2D': layers.DepthwiseConv2D})
-
+        with open(model_network_path, encoding='utf-8') as json_file:
+            loaded_model = model_from_json(json_file.read(), custom_objects=self._custom_objects())
 
         if model_weight_path:
             if os.path.isfile(model_weight_path):
@@ -93,33 +78,22 @@ class Keras2Parser(Parser):
     def src_graph(self):
         return self.keras_graph
 
+    @staticmethod
+    def _custom_objects():
+        try:
+            from keras.applications.mobilenet import relu6, DepthwiseConv2D
+        except ImportError:
+            from keras import layers
+            return {'relu6': layers.ReLU(6, name='relu6'), 'DepthwiseConv2D': layers.DepthwiseConv2D}
+        return {'relu6': relu6, 'DepthwiseConv2D': DepthwiseConv2D}
 
-    def __init__(self, model):
+    def __init__(self, model, *, trust_model=False):
         super(Keras2Parser, self).__init__()
+        require_trusted_model(trust_model, 'Legacy Keras')
 
         # load model files into Keras graph
         if isinstance(model, _string_types):
-            try:
-                # Keras 2.1.6
-                from keras.applications.mobilenet import relu6
-                from keras.applications.mobilenet import DepthwiseConv2D
-                model = _keras.models.load_model(
-                    model,
-                    custom_objects={
-                        'relu6': _keras.applications.mobilenet.relu6,
-                        'DepthwiseConv2D': _keras.applications.mobilenet.DepthwiseConv2D
-                    }
-                )
-            except:
-                # Keras. 2.2.2
-                import keras.layers as layers
-                model = _keras.models.load_model(
-                    model,
-                    custom_objects={
-                        'relu6': layers.ReLU(6, name='relu6'),
-                        'DepthwiseConv2D': layers.DepthwiseConv2D
-                    }
-                )
+            model = _keras.models.load_model(model, custom_objects=self._custom_objects(), compile=False)
             self.weight_loaded = True
 
         elif isinstance(model, tuple):

@@ -21,16 +21,17 @@ from mmdnn.conversion.examples.tensorflow.models import test_rnn
 slim = tf.contrib.slim
 from mmdnn.conversion.examples.imagenet_test import TestKit
 from mmdnn.conversion.examples.extractor import base_extractor
-from mmdnn.conversion.common.utils import download_file
+from mmdnn.conversion.common.utils import download_verified_file
 
 
 class tensorflow_extractor(base_extractor):
 
-    MMDNN_BASE_URL = 'http://mmdnn.eastasia.cloudapp.azure.com:89/models/'
+    MODEL_URL = 'https://storage.googleapis.com/download.tensorflow.org/models/'
+    MMDNN_BASE_URL = 'https://mmdnn.eastasia.cloudapp.azure.com:89/models/'
 
     architecture_map = {
         'vgg16' : {
-            'url'         : 'http://download.tensorflow.org/models/vgg_16_2016_08_28.tar.gz',
+            'url'         : MODEL_URL + 'vgg_16_2016_08_28.tar.gz',
             'filename'    : 'vgg_16.ckpt',
             'builder'     : lambda : vgg.vgg_16,
             'arg_scope'   : vgg.vgg_arg_scope,
@@ -38,7 +39,7 @@ class tensorflow_extractor(base_extractor):
             'num_classes' : 1000,
         },
         'vgg19' : {
-            'url'         : 'http://download.tensorflow.org/models/vgg_19_2016_08_28.tar.gz',
+            'url'         : MODEL_URL + 'vgg_19_2016_08_28.tar.gz',
             'filename'    : 'vgg_19.ckpt',
             'builder'     : lambda : vgg.vgg_19,
             'arg_scope'   : vgg.vgg_arg_scope,
@@ -46,7 +47,7 @@ class tensorflow_extractor(base_extractor):
             'num_classes' : 1000,
         },
         'inception_v1' : {
-            'url'         : 'http://download.tensorflow.org/models/inception_v1_2016_08_28.tar.gz',
+            'url'         : MODEL_URL + 'inception_v1_2016_08_28.tar.gz',
             'filename'    : 'inception_v1.ckpt',
             'builder'     : lambda : inception.inception_v1,
             'arg_scope'   : inception.inception_v3_arg_scope,
@@ -63,7 +64,7 @@ class tensorflow_extractor(base_extractor):
             'num_classes' : 1001,
         },
         'inception_v3' : {
-            'url'         : 'http://download.tensorflow.org/models/inception_v3_2016_08_28.tar.gz',
+            'url'         : MODEL_URL + 'inception_v3_2016_08_28.tar.gz',
             'filename'    : 'inception_v3.ckpt',
             'builder'     : lambda : inception.inception_v3,
             'arg_scope'   : inception.inception_v3_arg_scope,
@@ -80,7 +81,7 @@ class tensorflow_extractor(base_extractor):
             'num_classes' : 1001,
         },
         'resnet_v1_50' : {
-            'url'         : 'http://download.tensorflow.org/models/resnet_v1_50_2016_08_28.tar.gz',
+            'url'         : MODEL_URL + 'resnet_v1_50_2016_08_28.tar.gz',
             'filename'    : 'resnet_v1_50.ckpt',
             'builder'     : lambda : resnet_v1.resnet_v1_50,
             'arg_scope'   : resnet_v2.resnet_arg_scope,
@@ -88,7 +89,7 @@ class tensorflow_extractor(base_extractor):
             'num_classes' : 1000,
         },
         'resnet_v1_152' : {
-            'url'         : 'http://download.tensorflow.org/models/resnet_v1_152_2016_08_28.tar.gz',
+            'url'         : MODEL_URL + 'resnet_v1_152_2016_08_28.tar.gz',
             'filename'    : 'resnet_v1_152.ckpt',
             'builder'     : lambda : resnet_v1.resnet_v1_152,
             'arg_scope'   : resnet_v2.resnet_arg_scope,
@@ -96,7 +97,7 @@ class tensorflow_extractor(base_extractor):
             'num_classes' : 1000,
         },
         'resnet_v2_50' : {
-            'url'         : 'http://download.tensorflow.org/models/resnet_v2_50_2017_04_14.tar.gz',
+            'url'         : MODEL_URL + 'resnet_v2_50_2017_04_14.tar.gz',
             'filename'    : 'resnet_v2_50.ckpt',
             'builder'     : lambda : resnet_v2.resnet_v2_50,
             'arg_scope'   : resnet_v2.resnet_arg_scope,
@@ -104,7 +105,7 @@ class tensorflow_extractor(base_extractor):
             'num_classes' : 1001,
         },
         'resnet_v2_101' : {
-            'url'         : 'http://download.tensorflow.org/models/resnet_v2_101_2017_04_14.tar.gz',
+            'url'         : MODEL_URL + 'resnet_v2_101_2017_04_14.tar.gz',
             'filename'    : 'resnet_v2_101.ckpt',
             'builder'     : lambda : resnet_v2.resnet_v2_101,
             'arg_scope'   : resnet_v2.resnet_arg_scope,
@@ -112,7 +113,7 @@ class tensorflow_extractor(base_extractor):
             'num_classes' : 1001,
         },
         'resnet_v2_152' : {
-            'url'         : 'http://download.tensorflow.org/models/resnet_v2_152_2017_04_14.tar.gz',
+            'url'         : MODEL_URL + 'resnet_v2_152_2017_04_14.tar.gz',
             'filename'    : 'resnet_v2_152.ckpt',
             'builder'     : lambda : resnet_v2.resnet_v2_152,
             'arg_scope'   : resnet_v2.resnet_arg_scope,
@@ -120,7 +121,7 @@ class tensorflow_extractor(base_extractor):
             'num_classes' : 1001,
         },
         'resnet_v2_200' : {
-            'url'         : 'http://download.tensorflow.org/models/resnet_v2_200_2017_04_14.tar.gz',
+            'url'         : MODEL_URL + 'resnet_v2_200_2017_04_14.tar.gz',
             'filename'    : 'resnet_v2_200.ckpt',
             'builder'     : lambda : resnet_v2.resnet_v2_200,
             'arg_scope'   : resnet_v2.resnet_arg_scope,
@@ -128,7 +129,7 @@ class tensorflow_extractor(base_extractor):
             'num_classes' : 1001,
         },
         'mobilenet_v1_1.0' : {
-            'url'         : 'http://download.tensorflow.org/models/mobilenet_v1_1.0_224_2017_06_14.tar.gz',
+            'url'         : MODEL_URL + 'mobilenet_v1_1.0_224_2017_06_14.tar.gz',
             'filename'    : 'mobilenet_v1_1.0_224.ckpt',
             'builder'     : lambda : mobilenet_v1.mobilenet_v1,
             'arg_scope'   : mobilenet_v1.mobilenet_v1_arg_scope,
@@ -153,7 +154,7 @@ class tensorflow_extractor(base_extractor):
             'num_classes' : 1001,
         },
         'inception_resnet_v2' : {
-            'url'         : 'http://download.tensorflow.org/models/inception_resnet_v2_2016_08_30.tar.gz',
+            'url'         : MODEL_URL + 'inception_resnet_v2_2016_08_30.tar.gz',
             'filename'    : 'inception_resnet_v2_2016_08_30.ckpt',
             'builder'     : lambda : inception_resnet_v2.inception_resnet_v2,
             'arg_scope'   : inception_resnet_v2.inception_resnet_v2_arg_scope,
@@ -217,8 +218,8 @@ class tensorflow_extractor(base_extractor):
         with tf.Session() as sess:
             sess.run(init)
             saver = tf.train.Saver()
-            saver.restore(sess, path + cls.architecture_map[architecture]['filename'])
-            save_path = saver.save(sess, path + "imagenet_{}.ckpt".format(architecture))
+            saver.restore(sess, os.path.join(path, cls.architecture_map[architecture]['filename']))
+            save_path = saver.save(sess, os.path.join(path, "imagenet_{}.ckpt".format(architecture)))
             print("Model saved in file: %s" % save_path)
 
         import tensorflow.contrib.keras as keras
@@ -239,11 +240,10 @@ class tensorflow_extractor(base_extractor):
 
 
     @classmethod
-    def download(cls, architecture, path="./"):
+    def download(cls, architecture, path="./", *, sha256=None):
         if cls.sanity_check(architecture):
-            architecture_file = download_file(cls.architecture_map[architecture]['url'], directory=path, auto_unzip=True)
-            if not architecture_file:
-                return None
+            architecture_file = download_verified_file(
+                cls.architecture_map[architecture]['url'], sha256, directory=path, auto_unzip=True)
 
             tf.reset_default_graph()
 
@@ -263,13 +263,13 @@ class tensorflow_extractor(base_extractor):
 
 
     @classmethod
-    def inference(cls, architecture, files, path, test_input_path, is_frozen=False):
+    def inference(cls, architecture, files, path, test_input_path, is_frozen=False, *, sha256=None):
         if is_frozen:
             architecture_ = architecture + "_frozen"
         else:
             architecture_ = architecture
 
-        if cls.download(architecture_, path):
+        if cls.download(architecture_, path, sha256=sha256):
             import numpy as np
             if 'rnn' not in architecture_:
                 func = TestKit.preprocess_func['tensorflow'][architecture]
@@ -281,7 +281,7 @@ class tensorflow_extractor(base_extractor):
 
             if is_frozen:
                 tf_model_path = cls.architecture_map[architecture_]['filename']
-                with open(path + tf_model_path, 'rb') as f:
+                with open(os.path.join(path, tf_model_path), 'rb') as f:
                     serialized = f.read()
                 tf.reset_default_graph()
                 original_gdef = tf.GraphDef()
@@ -310,7 +310,7 @@ class tensorflow_extractor(base_extractor):
                 with tf.Session() as sess:
                     sess.run(init)
                     saver = tf.train.Saver()
-                    saver.restore(sess, path + cls.architecture_map[architecture]['filename'])
+                    saver.restore(sess, os.path.join(path, cls.architecture_map[architecture]['filename']))
                     predict = sess.run(logits, feed_dict = {data_input : input_data})
 
                 import tensorflow.contrib.keras as keras

@@ -5,11 +5,11 @@
 
 import os
 import numpy as np
-from torch.utils.serialization import load_lua
 import mmdnn.conversion.common.IR.graph_pb2 as graph_pb2
 from mmdnn.conversion.common.IR.graph_pb2 import NodeDef, GraphDef, DataType
 from mmdnn.conversion.common.utils import *
 from mmdnn.conversion.common.DataStructure.parser import Parser
+from mmdnn.conversion.common.model_loading import require_trusted_model
 from mmdnn.conversion.torch.torch_graph import TorchGraph
 
 
@@ -28,10 +28,12 @@ class TorchParser(Parser):
     # Public Functions #
     ####################
 
-    def __init__(self, model_file_name, input_shape):
+    def __init__(self, model_file_name, input_shape, *, trust_model=False):
         super(TorchParser, self).__init__()
+        require_trusted_model(trust_model, 'Legacy Torch7')
         if not os.path.exists(model_file_name):
             raise ValueError("Torch7 model file [{}] is not found.".format(model_file_name))
+        from torch.utils.serialization import load_lua
         model = load_lua(model_file_name)
         if type(model).__name__=='hashable_uniq_dict':
             model = model.model
