@@ -68,6 +68,16 @@ def shape_reshape(node):
         return TensorShape(1, 1, 1, total_dim) # return NHWC format
 
     elif len(shapes) == 4:
+        if -1 in shapes:
+            # Caffe infers the single -1 dim from the input element count
+            total_dim = 1
+            for i in last_shape:
+                total_dim *= i
+            known_dim = 1
+            for i in shapes:
+                if i != -1:
+                    known_dim *= i
+            shapes[shapes.index(-1)] = total_dim // known_dim
         return TensorShape(shapes[0], shapes[1], shapes[2], shapes[3])
 
     else:
